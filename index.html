@@ -16,156 +16,151 @@
 .line{padding:6px 8px;border-radius:10px;cursor:pointer}
 .line.now{background:#7c3aed}
 .ja{font-size:14px;color:#d1d5db;line-height:1.4}
+.sec{font-size:12px;color:#fbbf24;margin-right:6px}
 .word{border-bottom:2px dotted #fbbf24;cursor:pointer}
 button{background:#7c3aed;color:#fff;border:0;border-radius:12px;padding:12px 14px;font-size:15px;cursor:pointer}
 button.sub{background:#374151}button.on{background:#f59e0b;color:#111}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}
 .choice{display:block;width:100%;background:#374151;margin:8px 0;text-align:left}
 .choice.good{background:#059669}.choice.bad{background:#dc2626}
-.bar{height:8px;background:#374151;border-radius:99px;overflow:hidden;margin:10px 0}
-.bar i{display:block;height:100%;width:0;background:#f59e0b;transition:width .3s}
 small{color:#9ca3af}input,textarea{width:100%;background:#111827;color:#fff;border:1px solid #4b5563;border-radius:10px;padding:10px;margin:6px 0;font-size:15px}
 #wordBox{display:none;background:#111827;border:1px solid #7c3aed;border-radius:12px;padding:12px;margin-top:10px}
-iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
+#ytWrap{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+#ytWrap iframe{width:100%;height:100%;border:0}
+.empty{border:2px dashed #7c3aed;border-radius:12px;padding:16px;line-height:1.8}
 footer{text-align:center;color:#6b7280;font-size:12px;padding:12px}
 </style></head>
 <body><div class="phone">
 <h1>🎵 Music English</h1>
-<p><small>曲を聴いて、歌詞で英語を覚える</small></p>
+<p><small>YouTubeの曲を聴いて、歌詞で英語を覚える</small></p>
 
-<div class="card"><b>曲を選ぶ</b><div id="songList"></div>
-<p><small>歌詞はすべてオリジナルです。読み上げ音声で歌詞が同期ハイライトします。</small></p></div>
+<div class="card"><b>曲を追加</b>
+<input id="customTitle" placeholder="曲名">
+<input id="customUrl" placeholder="YouTube URL（必須）">
+<textarea id="customLyrics" rows="7" placeholder="歌詞を1行ずつ入力（自分で用意した歌詞のみ）&#10;訳を付けたい行は「英語 | 日本語訳」&#10;例: I run to the station | 駅まで走る"></textarea>
+<textarea id="customTimes" rows="4" placeholder="各行の開始秒数（任意・歌詞と同じ行数で1行ずつ）&#10;例: 0:12&#10;0:18&#10;25"></textarea>
+<button id="customAdd" style="width:100%">追加する</button>
+<p><small>秒数を入れると、再生に合わせて歌詞が自動でハイライトし、行タップや1行リピートでその位置に戻れます。秒数なしでも行タップでハイライトを進められます。</small></p></div>
 
-<div class="card"><b id="nowTitle">▶ 再生</b>
-<div id="ytWrap"></div>
-<div class="bar"><i id="prog"></i></div>
-<div class="lyric" id="lyrics"></div>
-<div id="wordBox"></div>
-<div class="row" style="margin-top:12px">
-<button id="playBtn">▶ 再生</button>
-<button id="pauseBtn" class="sub">⏸ 一時停止</button>
-<button id="stopBtn" class="sub">⏹ 止める</button>
+<div class="card"><b>マイ曲</b><div id="songList"></div></div>
+
+<div class="card" id="playerCard"><b id="nowTitle">▶ 再生</b>
+<div id="emptyBox" class="empty" style="display:none">
+まだ曲が登録されていません。<br>
+1. 上の欄に曲名とYouTube URLを入れる<br>
+2. 歌詞を1行ずつ貼る（訳は「英語 | 日本語訳」）<br>
+3. できれば各行の開始秒数も入れる<br>
+4. 「追加する」を押すと、ここで再生しながら学習できます
 </div>
+<div id="ytWrap"></div>
+<div class="lyric" id="lyrics" style="margin-top:10px"></div>
+<div id="wordBox"></div>
 <div class="row" style="margin-top:8px">
 <button id="transBtn" class="sub">日本語訳: 表示</button>
 <button id="repeatBtn" class="sub">🔁 1行リピート: OFF</button>
 </div>
-<p><small>行をタップするとその行から再生。単語をタップすると意味と☆保存ができます。</small></p>
+<p><small>行をタップするとその行の位置から再生（秒数がある場合）。単語をタップすると意味と☆保存ができます。</small></p>
 </div>
 
 <div class="card"><b>穴埋めクイズ</b><div id="quiz"></div>
 <button id="quizBtn">次の問題</button></div>
 
 <div class="card"><b>聴き取り穴埋め</b>
-<p><small>音声を聴いて、空欄に入る単語を選んでください。</small></p>
+<p><small>単語の音声を聴いて、空欄に入る単語を選んでください。</small></p>
 <div id="listenQuiz"></div>
 <div class="row"><button id="listenPlay">🔊 聴く</button><button id="listenBtn" class="sub">次の問題</button></div></div>
 
 <div class="card"><b>発音チェック</b>
 <p id="pronLine"></p>
 <div class="row">
-<button id="pronModel">🔊 お手本</button>
+<button id="pronModel">🔊 お手本（曲のその行）</button>
 <button id="pronRec" class="sub">🎤 録音</button>
 <button id="pronPlay" class="sub" disabled>▶ 自分の声</button>
 </div>
-<p><small id="pronMsg">お手本を聴いて、録音して聞き比べてください。</small></p></div>
+<p><small id="pronMsg">曲のその行を聴いて、録音して聞き比べてください。</small></p></div>
 
 <div class="card"><b>覚えた単語</b>
 <p id="wordCount"></p><p id="wordList"></p>
 <b>単語帳復習クイズ</b><div id="review"></div>
 <button id="reviewBtn">復習する</button></div>
 
-<div class="card"><b>自分の曲を追加</b>
-<input id="customTitle" placeholder="曲名">
-<input id="customUrl" placeholder="YouTube URL（任意）">
-<textarea id="customLyrics" rows="6" placeholder="歌詞を1行ずつ入力（自分で用意した歌詞のみ）"></textarea>
-<button id="customAdd">追加して再生画面に出す</button>
-<p><small>YouTube曲は埋め込み再生します。歌詞ハイライトは行タップで進められます。</small></p></div>
-
-<footer>Music English v1.0</footer>
+<footer>Music English v2.0</footer>
 </div>
 
+<script src="https://www.youtube.com/iframe_api"></script>
 <script>
-const SONGS=[
-{id:"punk",title:"🎸 Pop-Punk Basics",level:"やさしい",lines:[
-["I wake up early every day","私は毎日早く起きる"],
-["and I run to the station","そして駅まで走る"],
-["because I don't want to be late","遅れたくないから"],
-["my shoes are old but fast","靴は古いけど速い"],
-["the city lights are shining bright","街の明かりが明るく光っている"],
-["we sing together all night long","私たちは一晩中一緒に歌う"],
-["don't give up, keep moving on","あきらめないで、進み続けよう"],
-["tomorrow will be a brand new day","明日は新しい一日になる"]]},
-{id:"daily",title:"🎤 Daily Conversation Song",level:"ふつう",lines:[
-["How are you doing today","今日は調子どうですか"],
-["I'm fine, thanks for asking me","元気です、聞いてくれてありがとう"],
-["Could you help me for a minute","少し手伝ってもらえますか"],
-["Sure, what do you need from me","もちろん、何が必要ですか"],
-["I need to find a good salon","いい美容室を探す必要があります"],
-["Take your time, there's no hurry","ゆっくりで大丈夫、急がなくていい"],
-["See you later, have a nice day","またね、いい一日を"],
-["Thank you so much, you too","どうもありがとう、あなたもね"]]},
-{id:"ballad",title:"🌙 Slow Ballad Words",level:"やさしい",lines:[
-["The moon is soft and silver tonight","今夜の月はやわらかく銀色"],
-["I hear the rain outside my window","窓の外で雨の音が聞こえる"],
-["close your eyes and breathe in slow","目を閉じてゆっくり息をして"],
-["everything will be all right","すべてうまくいく"],
-["hold my hand and walk with me","私の手を握って一緒に歩いて"],
-["through the quiet streets of home","静かな地元の通りを抜けて"],
-["morning comes with golden light","朝は金色の光と一緒に来る"],
-["and we start again with hope","そして希望を持ってまた始める"]]}
-];
-const DICT={wake:"起きる",early:"早く",run:"走る",station:"駅",late:"遅れて",shoes:"靴",city:"街",lights:"明かり",shining:"光っている",bright:"明るい",sing:"歌う",together:"一緒に",night:"夜",tomorrow:"明日",brand:"真新しい",today:"今日",fine:"元気",thanks:"ありがとう",asking:"聞くこと",help:"手伝う",minute:"少しの間",need:"必要",find:"探す",salon:"美容室",hurry:"急ぐ",later:"あとで",moon:"月",soft:"やわらかい",silver:"銀色",rain:"雨",outside:"外",window:"窓",close:"閉じる",eyes:"目",breathe:"息をする",slow:"ゆっくり",everything:"すべて",hold:"握る",hand:"手",walk:"歩く",quiet:"静かな",streets:"通り",home:"家・地元",morning:"朝",golden:"金色の",light:"光",hope:"希望",give:"与える",moving:"進む",shoes2:"靴"};
-let songs=JSON.parse(localStorage.getItem("me_songs")||"null")||SONGS;
-let cur=songs[0],lineIdx=0,playing=false,paused=false,showJa=true,repeat=false;
+const DICT={wake:"起きる",early:"早く",run:"走る",station:"駅",late:"遅れて",city:"街",lights:"明かり",bright:"明るい",sing:"歌う",together:"一緒に",night:"夜",tomorrow:"明日",today:"今日",fine:"元気",thanks:"ありがとう",help:"手伝う",need:"必要",find:"探す",hurry:"急ぐ",later:"あとで",moon:"月",soft:"やわらかい",rain:"雨",outside:"外",window:"窓",close:"閉じる",eyes:"目",breathe:"息をする",slow:"ゆっくり",everything:"すべて",hold:"握る",hand:"手",walk:"歩く",quiet:"静かな",home:"家",morning:"朝",light:"光",hope:"希望",love:"愛",heart:"心",dream:"夢",sky:"空",star:"星",stars:"星",world:"世界",life:"人生",time:"時間",day:"日",way:"道・方法",back:"戻る",never:"決して〜ない",always:"いつも",forever:"永遠に",beautiful:"美しい",happy:"幸せな",free:"自由な",strong:"強い",young:"若い",feel:"感じる",know:"知る",think:"思う",want:"欲しい",let:"〜させる",go:"行く",come:"来る",see:"見る",say:"言う",take:"取る",make:"作る",keep:"保つ",fall:"落ちる",fly:"飛ぶ",dance:"踊る",smile:"ほほえむ",cry:"泣く",wait:"待つ",stay:"いる・残る",leave:"去る",believe:"信じる",remember:"覚えている",forget:"忘れる",lost:"失った",found:"見つけた",broken:"壊れた",alive:"生きている",fire:"火",rain2:"雨",wind:"風",sea:"海",sun:"太陽",dark:"暗い",blue:"青い",red:"赤い",girl:"少女",boy:"少年",man:"男",woman:"女性",friend:"友達",friends:"友達",baby:"赤ちゃん",good:"良い",bad:"悪い",new:"新しい",old:"古い",big:"大きい",small:"小さい",long:"長い",high:"高い",low:"低い",fast:"速い",hard:"難しい・固い",easy:"簡単な",true:"本当の",real:"本物の",only:"だけ",just:"ただ",even:"〜さえ",still:"まだ",again:"また",now:"今",here:"ここ",there:"そこ",where:"どこ",when:"いつ",why:"なぜ",how:"どう",what:"何",who:"誰",all:"すべて",every:"すべての",nothing:"何もない",something:"何か",anything:"何でも",someone:"誰か",everyone:"みんな"};
+let songs=(JSON.parse(localStorage.getItem("me_songs")||"[]")).filter(s=>s.yt);
+let cur=songs[0]||null,lineIdx=0,showJa=true,repeat=false,player=null,playerReady=false,timer=null;
 let saved=JSON.parse(localStorage.getItem("me_words")||"[]");
 const $=id=>document.getElementById(id);
-function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-function renderSongs(){$("songList").innerHTML=songs.map(s=>`<div class="song ${s.id===cur.id?'active':''}" data-id="${s.id}"><span>${esc(s.title)}</span><span class="badge">${esc(s.level||"マイ曲")}</span></div>`).join("");
-document.querySelectorAll(".song").forEach(el=>el.onclick=()=>{cur=songs.find(s=>s.id===el.dataset.id);lineIdx=0;stopSpeak();renderAll();});}
-function wordHtml(line){return line.split(/(\s+)/).map(t=>{const w=t.toLowerCase().replace(/[^a-z']/g,"");return DICT[w]?`<span class="word" data-w="${w}">${esc(t)}</span>`:esc(t)}).join("")}
-function renderLyrics(){$("nowTitle").textContent="▶ "+cur.title;
-$("ytWrap").innerHTML=cur.yt?`<iframe src="https://www.youtube.com/embed/${cur.yt}" allowfullscreen></iframe>`:"";
-$("lyrics").innerHTML=cur.lines.map((l,i)=>`<div class="line ${i===lineIdx?'now':''}" data-i="${i}">${wordHtml(l[0])}${showJa&&l[1]?`<div class="ja">${esc(l[1])}</div>`:""}</div>`).join("");
-$("prog").style.width=(cur.lines.length?((lineIdx+1)/cur.lines.length*100):0)+"%";
-document.querySelectorAll(".line").forEach(el=>el.onclick=e=>{if(e.target.classList.contains("word"))return;lineIdx=+el.dataset.i;renderLyrics();speakLine();});
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function fmtSec(s){if(s==null)return"";const m=Math.floor(s/60),ss=String(Math.floor(s%60)).padStart(2,"0");return m+":"+ss;}
+function renderSongs(){$("songList").innerHTML=songs.length?songs.map(s=>`<div class="song ${cur&&s.id===cur.id?'active':''}" data-id="${s.id}"><span>${esc(s.title)}</span><span><span class="badge">マイ曲</span> <button class="sub del" data-del="${s.id}" style="padding:4px 10px">削除</button></span></div>`).join(""):"<p><small>まだ曲がありません。上の欄から追加してください。</small></p>";
+document.querySelectorAll(".song").forEach(el=>el.onclick=e=>{if(e.target.dataset.del)return;cur=songs.find(s=>s.id===el.dataset.id);lineIdx=0;renderAll();});
+document.querySelectorAll(".del").forEach(b=>b.onclick=()=>{songs=songs.filter(s=>s.id!==b.dataset.del);localStorage.setItem("me_songs",JSON.stringify(songs));if(cur&&cur.id===b.dataset.del)cur=songs[0]||null;lineIdx=0;renderAll();});}
+function wordHtml(line){return line.split(/(\s+)/).map(t=>{const w=t.toLowerCase().replace(/[^a-z']/g,"");return w.length>=3?`<span class="word" data-w="${w}">${esc(t)}</span>`:esc(t)}).join("")}
+function loadPlayer(){playerReady=false;$("ytWrap").innerHTML="";
+if(!cur){$("ytWrap").style.display="none";return;}
+$("ytWrap").style.display="block";
+const div=document.createElement("div");div.id="ytPlayer";$("ytWrap").appendChild(div);
+const make=()=>{player=new YT.Player("ytPlayer",{videoId:cur.yt,playerVars:{playsinline:1,rel:0},events:{onReady:()=>{playerReady=true;startTimer();}}} );};
+if(window.YT&&YT.Player)make();else window.onYouTubeIframeAPIReady=make;}
+function startTimer(){clearInterval(timer);timer=setInterval(()=>{
+if(!playerReady||!cur)return;
+let t;try{t=player.getCurrentTime()}catch(e){return}
+const times=cur.lines.map(l=>l[2]);
+if(times.some(x=>x!=null)){
+let idx=lineIdx;
+times.forEach((x,i)=>{if(x!=null&&t>=x)idx=i;});
+if(repeat&&cur.lines[lineIdx][2]!=null){
+const next=cur.lines[lineIdx+1]&&cur.lines[lineIdx+1][2]!=null?cur.lines[lineIdx+1][2]:cur.lines[lineIdx][2]+8;
+if(t>=next){player.seekTo(cur.lines[lineIdx][2],true);return;}
+}
+if(idx!==lineIdx){lineIdx=idx;renderLyrics(false);}
+}},400);}
+function seekLine(i){lineIdx=i;renderLyrics(false);
+if(playerReady&&cur.lines[i][2]!=null){player.seekTo(cur.lines[i][2],true);player.playVideo();}}
+function renderLyrics(reload=true){
+$("emptyBox").style.display=cur?"none":"block";
+$("nowTitle").textContent=cur?("▶ "+cur.title):"▶ 再生";
+if(reload)loadPlayer();
+$("lyrics").innerHTML=cur?cur.lines.map((l,i)=>`<div class="line ${i===lineIdx?'now':''}" data-i="${i}">${l[2]!=null?`<span class="sec">${fmtSec(l[2])}</span>`:""}${wordHtml(l[0])}${showJa&&l[1]?`<div class="ja">${esc(l[1])}</div>`:""}</div>`).join(""):"";
+document.querySelectorAll(".line").forEach(el=>el.onclick=e=>{if(e.target.classList.contains("word"))return;seekLine(+el.dataset.i);});
 document.querySelectorAll(".word").forEach(el=>el.onclick=()=>showWord(el.dataset.w));
-$("pronLine").textContent=cur.lines[lineIdx]?cur.lines[lineIdx][0]:"";}
+$("pronLine").textContent=cur&&cur.lines[lineIdx]?cur.lines[lineIdx][0]:"曲を追加すると、ここに歌詞の行が出ます。";}
 function showWord(w){const box=$("wordBox");box.style.display="block";
-box.innerHTML=`<b>${esc(w)}</b> = ${esc(DICT[w]||"")} <button id="saveW" style="float:right;padding:6px 12px">${saved.includes(w)?"★ 保存済み":"☆ 保存"}</button>`;
+box.innerHTML=`<b>${esc(w)}</b> = ${esc(DICT[w]||"（辞書にありません）")} <button id="speakW" class="sub" style="padding:6px 12px">🔊</button> <button id="saveW" style="float:right;padding:6px 12px">${saved.includes(w)?"★ 保存済み":"☆ 保存"}</button>`;
+$("speakW").onclick=()=>speakWord(w);
 $("saveW").onclick=()=>{if(!saved.includes(w))saved.push(w);localStorage.setItem("me_words",JSON.stringify(saved));renderWords();showWord(w);};}
 function renderWords(){$("wordCount").innerHTML=`☆ ${saved.length} 語保存中`;
-$("wordList").textContent=saved.length?saved.map(w=>`${w}（${DICT[w]||""}）`).join(" / "):"まだ保存した単語はありません。";}
-function speak(text,onend){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=0.92;u.onend=onend||null;speechSynthesis.speak(u);}
-function speakLine(){if(!cur.lines[lineIdx])return;playing=true;paused=false;renderLyrics();
-speak(cur.lines[lineIdx][0],()=>{if(!playing)return;
-if(repeat){speakLine();return;}
-if(lineIdx<cur.lines.length-1){lineIdx++;speakLine();}else{playing=false;}});}
-function stopSpeak(){playing=false;paused=false;speechSynthesis.cancel();}
-$("playBtn").onclick=()=>{if(paused){speechSynthesis.resume();paused=false;}else speakLine();};
-$("pauseBtn").onclick=()=>{if(speechSynthesis.speaking){speechSynthesis.pause();paused=true;}};
-$("stopBtn").onclick=stopSpeak;
-$("transBtn").onclick=()=>{showJa=!showJa;$("transBtn").textContent="日本語訳: "+(showJa?"表示":"隠す");renderLyrics();};
-$("repeatBtn").onclick=()=>{repeat=!repeat;$("repeatBtn").textContent="🔁 1行リピート: "+(repeat?"ON":"OFF");$("repeatBtn").classList.toggle("on",repeat);};
-function vocabInSong(){const set=new Set();cur.lines.forEach(l=>l[0].toLowerCase().split(/[^a-z']+/).forEach(w=>{if(DICT[w])set.add(w)}));return[...set];}
+$("wordList").textContent=saved.length?saved.map(w=>`${w}${DICT[w]?"（"+DICT[w]+"）":""}`).join(" / "):"まだ保存した単語はありません。";}
+function speakWord(w){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(w);u.lang="en-US";u.rate=0.9;speechSynthesis.speak(u);}
+$("transBtn").onclick=()=>{showJa=!showJa;$("transBtn").textContent="日本語訳: "+(showJa?"表示":"隠す");renderLyrics(false);};
+$("repeatBtn").onclick=()=>{repeat=!repeat;$("repeatBtn").textContent="🔁 1行リピート: "+(repeat?"ON":"OFF");$("repeatBtn").classList.toggle("on",repeat);
+if(repeat&&cur)seekLine(lineIdx);};
+function vocabInSong(){if(!cur)return[];const set=new Set();cur.lines.forEach(l=>l[0].toLowerCase().split(/[^a-z']+/).forEach(w=>{if(DICT[w])set.add(w)}));return[...set];}
 function choices(answer,pool){const others=pool.filter(w=>w!==answer).sort(()=>Math.random()-.5).slice(0,2);
 return[answer,...others].sort(()=>Math.random()-.5);}
 function quizInto(el,question,answer,pool,label){el.innerHTML=`<p>${esc(question)}</p>`+choices(answer,pool).map(c=>`<button class="choice" data-c="${c}">${esc(label?label(c):c)}</button>`).join("");
 el.querySelectorAll(".choice").forEach(b=>b.onclick=()=>{b.classList.add(b.dataset.c===answer?"good":"bad");
 if(b.dataset.c===answer&&!saved.includes(answer)){saved.push(answer);localStorage.setItem("me_words",JSON.stringify(saved));renderWords();}});}
-function newQuiz(){const pool=vocabInSong();if(!pool.length)return;
-const lines=cur.lines.filter(l=>pool.some(w=>l[0].toLowerCase().includes(w)));
+function noSong(el){el.innerHTML="<p><small>曲を追加すると問題が出ます。</small></p>";}
+function newQuiz(){const pool=vocabInSong();if(pool.length<3){noSong($("quiz"));return;}
+const lines=cur.lines.filter(l=>pool.some(w=>new RegExp("\\b"+w+"\\b","i").test(l[0])));
 const line=lines[Math.floor(Math.random()*lines.length)][0];
-const ans=pool.find(w=>line.toLowerCase().includes(w));
-quizInto($("quiz"),line.replace(new RegExp(ans,"i"),"____"),ans,pool,c=>`${c}（${DICT[c]}）`);}
+const ans=pool.find(w=>new RegExp("\\b"+w+"\\b","i").test(line));
+quizInto($("quiz"),line.replace(new RegExp("\\b"+ans+"\\b","i"),"____"),ans,pool,c=>`${c}（${DICT[c]}）`);}
 $("quizBtn").onclick=newQuiz;
 let listenAns="";
-function newListen(){const pool=vocabInSong();if(!pool.length)return;
+function newListen(){const pool=vocabInSong();if(pool.length<3){noSong($("listenQuiz"));listenAns="";return;}
 listenAns=pool[Math.floor(Math.random()*pool.length)];
 quizInto($("listenQuiz"),"聴こえた単語はどれですか？",listenAns,pool,c=>`${c}（${DICT[c]}）`);}
 $("listenBtn").onclick=newListen;
-$("listenPlay").onclick=()=>{if(listenAns)speak(listenAns);};
-$("pronModel").onclick=()=>{if(cur.lines[lineIdx])speak(cur.lines[lineIdx][0]);};
+$("listenPlay").onclick=()=>{if(listenAns)speakWord(listenAns);};
+$("pronModel").onclick=()=>{if(!cur)return;
+if(cur.lines[lineIdx][2]!=null)seekLine(lineIdx);
+else $("pronMsg").textContent="この行には秒数がないので、曲を再生してその行のところで聴いてください。";};
 let rec=null,chunks=[],audioUrl="";
 $("pronRec").onclick=async()=>{if(rec&&rec.state==="recording"){rec.stop();$("pronRec").textContent="🎤 録音";return;}
 try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -176,18 +171,32 @@ rec.start();$("pronRec").textContent="⏹ 録音停止";$("pronMsg").textContent
 }catch(e){$("pronMsg").textContent="マイクが使えませんでした。ブラウザの許可を確認してください。";}};
 $("pronPlay").onclick=()=>{if(audioUrl)new Audio(audioUrl).play();};
 function newReview(){if(!saved.length){$("review").innerHTML="<p><small>保存した単語がまだありません。</small></p>";return;}
-const ans=saved[Math.floor(Math.random()*saved.length)];
-const pool=[...new Set([...saved,...Object.keys(DICT)])];
-quizInto($("review"),`「${DICT[ans]||ans}」は英語で？`,ans,pool);}
+const withDict=saved.filter(w=>DICT[w]);
+if(!withDict.length){$("review").innerHTML="<p><small>意味のある保存単語がまだありません。</small></p>";return;}
+const ans=withDict[Math.floor(Math.random()*withDict.length)];
+const pool=[...new Set([...withDict,...Object.keys(DICT)])];
+quizInto($("review"),`「${DICT[ans]}」は英語で？`,ans,pool);}
 $("reviewBtn").onclick=newReview;
+function parseTime(s){s=(s||"").trim();if(!s)return null;
+const m=s.match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/);if(!m)return null;
+return (m[1]?+m[1]*60:0)+parseFloat(m[2]);}
 $("customAdd").onclick=()=>{const title=$("customTitle").value.trim()||"マイ曲";
 const url=$("customUrl").value.trim();
-const m=url.match(/(?:v=|youtu\.be\/|shorts\/)([A-Za-z0-9_-]{6,})/);
-const lines=$("customLyrics").value.split("\n").map(s=>s.trim()).filter(Boolean).map(s=>[s,""]);
+const m=url.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{6,})/);
+if(!m){alert("YouTube URLを入力してください");return;}
+const times=$("customTimes").value.split("\n");
+const lines=$("customLyrics").value.split("\n").map((raw,i)=>{
+let s=raw.trim();if(!s)return null;
+let t=parseTime(times[i]);
+const pm=s.match(/^\[?(\d+:\d+(?:\.\d+)?|\d+(?:\.\d+)?)\]?\s+(.*)$/);
+if(pm&&t==null&&/[:\]]/.test(raw.trim().slice(0,8))){t=parseTime(pm[1]);s=pm[2];}
+const parts=s.split("|").map(x=>x.trim());
+return[parts[0],parts[1]||"",t];}).filter(Boolean);
 if(!lines.length){alert("歌詞を1行以上入力してください");return;}
-const song={id:"custom"+Date.now(),title:"🎵 "+title,level:"マイ曲",yt:m?m[1]:"",lines};
-songs.push(song);localStorage.setItem("me_songs",JSON.stringify(songs));cur=song;lineIdx=0;renderAll();};
-function renderAll(){renderSongs();renderLyrics();renderWords();newQuiz();newListen();newReview();}
+const song={id:"custom"+Date.now(),title:"🎵 "+title,yt:m[1],lines};
+songs.push(song);localStorage.setItem("me_songs",JSON.stringify(songs));cur=song;lineIdx=0;renderAll();
+$("playerCard").scrollIntoView({behavior:"smooth"});};
+function renderAll(){renderSongs();renderLyrics(true);renderWords();newQuiz();newListen();newReview();}
 renderAll();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
