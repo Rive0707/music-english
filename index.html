@@ -52,7 +52,7 @@ input,textarea{width:100%;background:#111827;color:#fff;border:1px solid #4b5563
 .empty{border:2px dashed #7c3aed;border-radius:12px;padding:16px;line-height:1.8;margin:auto 0}
 </style></head>
 <body><div class="phone">
-<header><h1>🎵 Music English</h1><footer>Music English v2.2</footer></header>
+<header><h1>🎵 Music English</h1><footer>Music English v2.3</footer></header>
 <div class="tabs">
 <button data-tab="play" class="on">▶ 再生</button>
 <button data-tab="add">＋ 曲</button>
@@ -94,6 +94,11 @@ input,textarea{width:100%;background:#111827;color:#fff;border:1px solid #4b5563
 <button id="customAdd" style="width:100%">追加する</button>
 <p><small>同じ曲をもう一度追加すると、既存の曲に日本語字幕などの新しい情報で上書きされます。</small></p></div>
 <div class="card"><b>マイ曲</b><div id="songList"></div></div>
+<div class="card"><b>設定</b>
+<p><small>Gemini APIキー（日本語字幕がない曲を全行翻訳するために使います。無料枠で使えます）</small></p>
+<input id="geminiKey" type="password" placeholder="AIza..." autocomplete="off">
+<button id="saveKey" style="width:100%">キーを保存</button>
+<p><small id="keyStatus"></small></p></div>
 </div></section>
 
 <section class="panel" id="panel-quiz"><div class="scroll">
@@ -126,6 +131,8 @@ input,textarea{width:100%;background:#111827;color:#fff;border:1px solid #4b5563
 <script>
 const DICT={wake:"起きる",early:"早く",run:"走る",station:"駅",late:"遅れて",city:"街",lights:"明かり",bright:"明るい",sing:"歌う",together:"一緒に",night:"夜",tomorrow:"明日",today:"今日",fine:"元気",thanks:"ありがとう",help:"手伝う",need:"必要",find:"探す",hurry:"急ぐ",later:"あとで",moon:"月",soft:"やわらかい",rain:"雨",outside:"外",window:"窓",close:"閉じる",eyes:"目",breathe:"息をする",slow:"ゆっくり",everything:"すべて",hold:"握る",hand:"手",walk:"歩く",quiet:"静かな",home:"家",morning:"朝",light:"光",hope:"希望",love:"愛",heart:"心",dream:"夢",sky:"空",star:"星",stars:"星",world:"世界",life:"人生",time:"時間",day:"日",way:"道・方法",back:"戻る",never:"決して〜ない",always:"いつも",forever:"永遠に",beautiful:"美しい",happy:"幸せな",free:"自由な",strong:"強い",young:"若い",feel:"感じる",know:"知る",think:"思う",want:"欲しい",let:"〜させる",go:"行く",come:"来る",see:"見る",say:"言う",take:"取る",make:"作る",keep:"保つ",fall:"落ちる",fly:"飛ぶ",dance:"踊る",smile:"ほほえむ",cry:"泣く",wait:"待つ",stay:"いる・残る",leave:"去る",believe:"信じる",remember:"覚えている",forget:"忘れる",lost:"失った",found:"見つけた",broken:"壊れた",alive:"生きている",fire:"火",rain2:"雨",wind:"風",sea:"海",sun:"太陽",dark:"暗い",blue:"青い",red:"赤い",girl:"少女",boy:"少年",man:"男",woman:"女性",friend:"友達",friends:"友達",baby:"赤ちゃん",good:"良い",bad:"悪い",new:"新しい",old:"古い",big:"大きい",small:"小さい",long:"長い",high:"高い",low:"低い",fast:"速い",hard:"難しい・固い",easy:"簡単な",true:"本当の",real:"本物の",only:"だけ",just:"ただ",even:"〜さえ",still:"まだ",again:"また",now:"今",here:"ここ",there:"そこ",where:"どこ",when:"いつ",why:"なぜ",how:"どう",what:"何",who:"誰",all:"すべて",every:"すべての",nothing:"何もない",something:"何か",anything:"何でも",someone:"誰か",everyone:"みんな"};
 let songs=(JSON.parse(localStorage.getItem("me_songs")||"[]")).filter(s=>s.yt);
+songs.forEach(sg=>{sg.lines=(sg.lines||[]).map(l=>[String(l[0]||"").replace(/\[[^\]]*\]/g,"").replace(/♪/g,"").replace(/\s+/g," ").trim(),l[1]||"",l[2]==null?null:+l[2]]).filter(l=>l[0]);});
+localStorage.setItem("me_songs",JSON.stringify(songs));
 let cur=songs[0]||null,lineIdx=0,showJa=true,repeat=false,player=null,playerReady=false,timer=null;
 let saved=JSON.parse(localStorage.getItem("me_words")||"[]");
 let pendingJa=[]; // 自動取得した日本語字幕 [{start,text}]
@@ -133,6 +140,9 @@ const $=id=>document.getElementById(id);
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function fmtSec(s){if(s==null)return"";const m=Math.floor(s/60),ss=String(Math.floor(s%60)).padStart(2,"0");return m+":"+ss;}
 function saveSongs(){localStorage.setItem("me_songs",JSON.stringify(songs));}
+function geminiKey(){return (localStorage.getItem("me_gemini_key")||"").trim();}
+function refreshKeyStatus(){$("geminiKey").value=geminiKey();$("keyStatus").textContent=geminiKey()?"✅ キーは保存されています（この端末のみ）。":"キーは未設定です。日本語字幕がない曲は「＋ 曲」タブの設定でキーを入れると全行翻訳できます。";}
+$("saveKey").onclick=()=>{localStorage.setItem("me_gemini_key",$("geminiKey").value.trim());refreshKeyStatus();};
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
 document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));
 document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id==="panel-"+b.dataset.tab));
@@ -178,7 +188,7 @@ $("kPrev").innerHTML=prev?esc(prev[0]):"";
 $("kCur").innerHTML=(now[2]!=null?`<span class="sec">${fmtSec(now[2])}</span>`:"")+wordHtml(now[0]);
 $("kNext").innerHTML=next?esc(next[0]):"";
 $("kMeta").textContent=`${lineIdx+1} / ${cur.lines.length} 行　単語タップで意味と☆保存`;
-$("jaFetchRow").style.display=(showJa&&!hasJa())?"block":"none";
+$("jaFetchRow").style.display=(showJa&&cur.lines.some(l=>!l[1]))?"block":"none";
 renderJa(now);
 document.querySelectorAll("#kCur .word").forEach(el=>el.onclick=e=>{e.stopPropagation();showWord(el.dataset.w);});
 $("pronLine").textContent=now[0];}
@@ -202,13 +212,12 @@ const res=await fetch("https://api.mymemory.translated.net/get?q="+encodeURIComp
 const data=await res.json();
 const tr=data&&data.responseData&&data.responseData.translatedText||"";
 if(my!==jaReq)return;
-if(!tr||/MYMEMORY WARNING|QUERY LENGTH|INVALID/i.test(tr))throw new Error("quota");
+if(!tr||/MYMEMORY WARNING|QUERY LENGTH|INVALID/i.test(tr))throw new Error("無料枠の上限");
 now[1]=tr;cur.jaSource=cur.jaSource||"auto";saveSongs();
 if(cur.lines[lineIdx]===now)box.textContent=tr+"（自動翻訳）";
-$("jaFetchRow").style.display="none";
 }catch(e){
 if(my!==jaReq)return;
-box.textContent="日本語字幕なし（自動翻訳も上限で使えませんでした）";
+box.textContent="日本語字幕なし（MyMemory翻訳失敗: "+(e.message||e)+"）"+(geminiKey()?"「日本語字幕を取得」で全行翻訳できます。":"「＋ 曲」タブの設定でGeminiキーを入れると全行翻訳できます。");
 }}
 function showWord(w){const box=$("wordBox");box.style.display="block";
 box.innerHTML=`<b>${esc(w)}</b> = ${esc(DICT[w]||"（辞書にありません）")} <button id="speakW" class="sub" style="padding:6px 12px">🔊</button> <button id="saveW" style="float:right;padding:6px 12px">${saved.includes(w)?"★ 保存済み":"☆ 保存"}</button> <button id="closeW" class="sub" style="float:right;padding:6px 12px;margin-right:6px">✕</button>`;
@@ -307,21 +316,57 @@ pendingJa=[];
 st.textContent="❌ 取得できませんでした: "+(e.message||e)+"。字幕のない動画や通信エラーでは取れません。下の欄に歌詞を手入力してください。";
 }
 btn.disabled=false;btn.textContent="⬇ 歌詞を自動取得";};
-/* 既存の保存曲に日本語字幕を後付け */
+/* 既存の保存曲に日本語字幕を後付け: Worker字幕 → なければGemini全行翻訳 */
+async function translateAllWithGemini(progress){
+const key=geminiKey();
+const targets=cur.lines.map((l,i)=>({l,i})).filter(x=>!x.l[1]);
+const CHUNK=40;let done=0;
+for(let s0=0;s0<targets.length;s0+=CHUNK){
+const part=targets.slice(s0,s0+CHUNK);
+const numbered=part.map((x,k)=>(k+1)+". "+x.l[0]).join("\n");
+const prompt="Translate each numbered English song lyric line into natural Japanese. Keep the same number of lines. Return ONLY a JSON array of strings, in order, no explanation.\n\n"+numbered;
+const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})});
+if(!r.ok){let msg="";try{const ej=await r.json();msg=(ej.error&&ej.error.message)||"";}catch(e){}throw new Error("Gemini翻訳に失敗しました（HTTP "+r.status+(msg?": "+msg:"")+"）");}
+const j=await r.json();
+const raw=((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(x=>x.text||"").join("");
+const m=raw.match(/\[[\s\S]*\]/);
+if(!m)throw new Error("Gemini翻訳の応答を読めませんでした");
+let arr;try{arr=JSON.parse(m[0]);}catch(e){throw new Error("Gemini翻訳の応答を読めませんでした");}
+part.forEach((x,k)=>{const t=String(arr[k]||"").trim();if(t){x.l[1]=t;done++;}});
+saveSongs();
+progress(Math.min(100,Math.round((s0+part.length)/targets.length*100)));
+}
+return done;}
 $("jaFetchBtn").onclick=async()=>{
 if(!cur)return;const btn=$("jaFetchBtn");
-btn.disabled=true;btn.textContent="日本語字幕を取得中…";
+btn.disabled=true;
+try{
+btn.textContent="日本語字幕を取得中…";
+let n=0;
 try{
 const data=await fetchCaptions(cur.yt);
 const jaCues=(data.japanese||[]).map(c=>({start:+c.start||0,text:cleanCue(c.text||"")})).filter(c=>c.text);
-const n=matchJa(cur.lines,jaCues);
-if(n){cur.jaSource="subtitle";saveSongs();renderLyrics(false);}
-else{$("kJa").textContent="日本語字幕なし（この動画には日本語字幕がありません。自動翻訳で表示します）";btn.textContent="⬇ 日本語字幕を取得（この曲）";}
+n=matchJa(cur.lines,jaCues);
+if(n){cur.jaSource="subtitle";saveSongs();}
+}catch(e){/* 字幕取得失敗でもGemini翻訳へ進む */}
+if(cur.lines.some(l=>!l[1])){
+if(!geminiKey()){
+$("kJa").textContent=n?"一部の行に日本語字幕が付きました。残りは「＋ 曲」タブの設定でGeminiキーを入れると全行翻訳できます。":"この動画には日本語字幕がありません。「＋ 曲」タブの設定でGemini APIキーを入れると、全行を翻訳して保存できます。";
+renderLyrics(false);
+}else{
+btn.textContent="Geminiで翻訳中… 0%";
+const done=await translateAllWithGemini(pct=>{btn.textContent="Geminiで翻訳中… "+pct+"%";});
+cur.jaSource=cur.jaSource==="subtitle"?"subtitle+gemini":"gemini";saveSongs();
+$("kJa").textContent="";
+renderLyrics(false);
+}
+}else{
+renderLyrics(false);
+}
 }catch(e){
 $("kJa").textContent="日本語字幕を取得できませんでした: "+(e.message||e);
-btn.textContent="⬇ 日本語字幕を取得（この曲）";
 }
-btn.disabled=false;};
+btn.textContent="⬇ 日本語字幕を取得（この曲）";btn.disabled=false;};
 $("customAdd").onclick=()=>{const title=$("customTitle").value.trim()||"マイ曲";
 const id=ytId($("customUrl").value.trim());
 if(!id){alert("YouTube URLを入力してください");return;}
@@ -340,6 +385,6 @@ if(existing){existing.title="🎵 "+title;existing.lines=lines;if(pendingJa.leng
 else{const song={id:"custom"+Date.now(),title:"🎵 "+title,yt:id,lines,jaSource:pendingJa.length?"subtitle":""};songs.push(song);cur=song;}
 saveSongs();lineIdx=0;renderAll();showTab("play");};
 function renderAll(){renderSongs();renderLyrics(true);renderWords();newQuiz();newListen();newReview();}
-renderAll();
+renderAll();refreshKeyStatus();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
